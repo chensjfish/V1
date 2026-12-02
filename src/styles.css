@@ -605,8 +605,8 @@ body {
 /* 行政区划面：浅填充 + 细描边，叠加显示省/市/区轮廓 */
 .geo-region {
   fill: rgba(255, 255, 255, 0.62);
-  stroke: rgba(31, 45, 61, 0.32);
-  stroke-width: 1;
+  stroke: rgba(31, 45, 61, 0.45);
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
   transition: fill 0.15s var(--ease);
 }

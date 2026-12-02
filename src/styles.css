@@ -85,50 +85,20 @@ body {
   color: #d83931;
 }
 
-/* ============ 门店信息卡（气泡） ============ */
-.map-info {
-  min-width: 80px;
-  max-width: 176px;
-  padding: 7px 9px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 0.5px solid var(--line-soft);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 20px rgba(0, 0, 0, 0.1);
-}
-
-.map-info-title {
-  font-size: 9px;
+/* ============ 门店名称浮层（纯文字，无卡片） ============ */
+.map-store-name {
+  max-width: 180px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.01em;
   line-height: 1.35;
   color: var(--ink-1);
-}
-
-/* 副显：门店功能 / 门店类型 / 经营模式 */
-.map-info-sub {
-  margin-top: 5px;
-  padding-top: 5px;
-  border-top: 0.5px solid var(--line);
-}
-
-.map-info-line {
-  display: flex;
-  gap: 5px;
-  font-size: 7.5px;
-  line-height: 1.5;
-}
-
-.map-info-line + .map-info-line {
-  margin-top: 2px;
-}
-
-.map-info-key {
-  flex-shrink: 0;
-  color: var(--ink-3);
-}
-
-.map-info-val {
-  color: var(--ink-1);
+  text-align: center;
+  white-space: normal;
+  /* 白色光晕，保证在浅色地图底上清晰可读 */
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, 0.95),
+    0 0 4px rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(255, 255, 255, 0.9);
 }
 
 /* ============ 配置面板（卡片式分组） ============ */
@@ -718,20 +688,5 @@ body {
   position: absolute;
   transform: translate(-50%, calc(-100% - 16px));
   pointer-events: none;
-}
-
-.geo-tooltip::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-top-color: var(--bg);
-}
-
-.geo-tooltip.pinned .map-info {
-  border-color: var(--accent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 22px rgba(0, 0, 0, 0.16);
 }
 

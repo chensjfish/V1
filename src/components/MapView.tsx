@@ -407,28 +407,9 @@ export default function MapView({ config }: Props) {
     };
   }, []);
 
-  // 点位气泡 HTML（主显品牌+简称，副显功能/类型/模式）
-  const buildInfoContent = (point: StorePoint): string => {
-    const name = escapeHtml(point.name || '未命名门店');
-    const lines = (
-      [
-        ['功能', point.storeFunction],
-        ['类型', point.storeType],
-        ['模式', point.businessModel],
-      ] as [string, string | undefined][]
-    )
-      .filter(([, v]) => v)
-      .map(
-        ([k, v]) =>
-          `<div class="map-info-line"><span class="map-info-key">${escapeHtml(
-            k,
-          )}</span><span class="map-info-val">${escapeHtml(v as string)}</span></div>`,
-      )
-      .join('');
-    return `<div class="map-info"><div class="map-info-title">${name}</div>${
-      lines ? `<div class="map-info-sub">${lines}</div>` : ''
-    }</div>`;
-  };
+  // 点位浮层：只显示门店名称（无卡片、无其他字段）
+  const buildInfoContent = (point: StorePoint): string =>
+    `<div class="map-store-name">${escapeHtml(point.name || '未命名门店')}</div>`;
 
   const handleMarkerEnter = (id: string) => {
     if (hoverTimerRef.current) {

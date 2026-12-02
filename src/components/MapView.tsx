@@ -436,7 +436,14 @@ export default function MapView({ config }: Props) {
 
   // 气泡列表（屏幕坐标 = 视图变换后的 marker 位置）
   const tooltipList = useMemo(() => {
-    const list: { id: string; point: StorePoint; sx: number; sy: number; pinned: boolean }[] = [];
+    const list: {
+      id: string;
+      point: StorePoint;
+      sx: number;
+      sy: number;
+      pinned: boolean;
+      isLogo: boolean;
+    }[] = [];
     const add = (id: string, pinned: boolean) => {
       const m = markerPositions.find((p) => p.id === id);
       if (!m) return;
@@ -446,12 +453,13 @@ export default function MapView({ config }: Props) {
         sx: view.x + m.x * view.scale,
         sy: view.y + m.y * view.scale,
         pinned,
+        isLogo: !!city,
       });
     };
     pinnedIds.forEach((id) => add(id, true));
     if (hoverId && !pinnedIds.has(hoverId)) add(hoverId, false);
     return list;
-  }, [markerPositions, view, hoverId, pinnedIds]);
+  }, [markerPositions, view, hoverId, pinnedIds, city]);
 
   const canShowMap = !!geo && !!projector && status !== 'error';
   const showLoading =
@@ -619,7 +627,7 @@ export default function MapView({ config }: Props) {
             {markerPositions.map((m) => (
               <div
                 key={m.id}
-                className="geo-marker"
+                className={'geo-marker' + (city ? ' is-logo' : '')}
                 style={{ left: m.x, top: m.y, transform: `scale(${1 / view.scale})` }}
                 onMouseEnter={() => handleMarkerEnter(m.id)}
                 onMouseLeave={() => handleMarkerLeave(m.id)}
@@ -647,7 +655,7 @@ export default function MapView({ config }: Props) {
           {tooltipList.map((t) => (
             <div
               key={t.id}
-              className={'geo-tooltip' + (t.pinned ? ' pinned' : '')}
+              className={'geo-tooltip' + (t.pinned ? ' pinned' : '') + (t.isLogo ? ' logo-mode' : '')}
               style={{ left: t.sx, top: t.sy }}
               dangerouslySetInnerHTML={{ __html: buildInfoContent(t.point) }}
             />

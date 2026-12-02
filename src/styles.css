@@ -657,6 +657,13 @@ body {
   -webkit-user-select: none;
 }
 
+/* 城市视图：logo 徽章以底边中点对准经纬度点（整体悬浮在点位上方）
+   transform-origin 同步改到底边中点，保证缩放时锚点不漂移 */
+.geo-marker.is-logo {
+  margin: -24px 0 0 -12px;
+  transform-origin: center bottom;
+}
+
 .geo-marker-img {
   width: 100%;
   height: 100%;
@@ -688,5 +695,10 @@ body {
   position: absolute;
   transform: translate(-50%, calc(-100% - 16px));
   pointer-events: none;
+}
+
+/* logo 模式：marker 整体上移 24px，名称同步抬高，避免压住徽章 */
+.geo-tooltip.logo-mode {
+  transform: translate(-50%, calc(-100% - 32px));
 }
 

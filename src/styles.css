@@ -198,7 +198,7 @@ body {
 /* 配置面板：数据源 / 地图筛选 / 保有量 三栏并排 */
 .config-cols {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -263,17 +263,6 @@ body {
   margin: -8px 0 14px;
 }
 
-/* 第四张卡片（市中心到最近门店距离）跨满整行，内部字段两列 */
-.config-col-full {
-  grid-column: 1 / -1;
-}
-
-.config-fields-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 24px;
-}
-
 /* 禁用态：保有量子表未选时，字段下拉不可用 */
 .config-row select:disabled {
   background: var(--bg-soft);
@@ -313,15 +302,8 @@ body {
   margin-top: 0;
 }
 
-/* 窄面板下多列字段改单列 */
-@media (max-width: 700px) {
-  .config-fields-2 {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* 中等宽度降为两栏，窄屏单列 */
-@media (max-width: 800px) {
+@media (max-width: 880px) {
   .config-cols {
     grid-template-columns: 1fr 1fr;
   }

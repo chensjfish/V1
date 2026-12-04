@@ -468,7 +468,7 @@ export default function ConfigPanel({ config }: Props) {
 
         </section>
 
-        <section className="config-col config-col-full" data-kind="optional">
+        <section className="config-col" data-kind="optional">
           <div className="config-group-title">可选-市中心到最近门店距离</div>
 
           <div className="config-row">

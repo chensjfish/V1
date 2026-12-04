@@ -114,13 +114,23 @@ export async function loadPoints(cfg: PluginConfig): Promise<LoadResult> {
 }
 
 /**
- * 从「保有量子表」读取省/市/区县 → 保有量，建成查找表。
- * key = `normalize(省)|normalize(市)|normalize(区县)`，与地图标签名、当前选中省/市归一化后对齐。
+ * 保有量数据：
+ * - districts：城市视图用，key = `normalize(省)|normalize(市)|normalize(区县)`，精确到区县
+ * - cities：省视图用，key = `normalize(省)|normalize(市)`，值为该市已录入区县之和
+ */
+export interface OwnershipData {
+  districts: Map<string, number>;
+  cities: Map<string, number>;
+}
+
+/**
+ * 从「保有量子表」读取省/市/区县 → 保有量，并派生市级汇总。
  * 缺区县名或数值的记录直接跳过；配置不完整时返回空表（地图不显示保有量）。
  */
-export async function loadOwnership(cfg: PluginConfig): Promise<Map<string, number>> {
-  const map = new Map<string, number>();
-  if (isMock()) return map;
+export async function loadOwnership(cfg: PluginConfig): Promise<OwnershipData> {
+  const districts = new Map<string, number>();
+  const noData = (): OwnershipData => ({ districts: new Map(), cities: new Map() });
+  if (isMock()) return noData();
   if (
     !cfg.ownershipTableId ||
     !cfg.ownershipProvinceFieldId ||
@@ -128,7 +138,7 @@ export async function loadOwnership(cfg: PluginConfig): Promise<Map<string, numb
     !cfg.ownershipDistrictFieldId ||
     !cfg.ownershipValueFieldId
   ) {
-    return map;
+    return noData();
   }
 
   const table = await bitable.base.getTableById(cfg.ownershipTableId);
@@ -145,11 +155,19 @@ export async function loadOwnership(cfg: PluginConfig): Promise<Map<string, numb
       const val = toNumber(fields[cfg.ownershipValueFieldId]);
       if (!dist || val == null) continue; // 区县名或数值缺失：跳过，地图不显示
       const key = `${normName(prov)}|${normName(city)}|${normName(dist)}`;
-      map.set(key, val);
+      districts.set(key, val);
     }
     pageToken = res.hasMore && typeof res.pageToken === 'number' ? res.pageToken : undefined;
     guard += 1;
   } while (pageToken != null && guard < 50);
 
-  return map;
+  // 由区县表派生市级汇总：同一区县重复记录只计一次（与 districts 的覆盖语义一致）
+  const cities = new Map<string, number>();
+  districts.forEach((val, key) => {
+    const [prov, city] = key.split('|');
+    const cityKey = `${prov}|${city}`;
+    cities.set(cityKey, (cities.get(cityKey) ?? 0) + val);
+  });
+
+  return { districts, cities };
 }

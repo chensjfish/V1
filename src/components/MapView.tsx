@@ -75,8 +75,9 @@ export default function MapView({ config }: Props) {
   const [message, setMessage] = useState('');
   const [points, setPoints] = useState<StorePoint[]>([]);
   const [, setStat] = useState({ total: 0, skipped: 0 });
-  // 保有量查找表：key = `省|市|区县`（均归一化），value = 数值
+  // 保有量：区县精确表（城市视图）+ 市级汇总表（省视图），key 均为归一化名称
   const [ownership, setOwnership] = useState<Map<string, number>>(new Map());
+  const [cityOwnership, setCityOwnership] = useState<Map<string, number>>(new Map());
 
   // 省份 / 城市 / 品牌 / 门店功能 / 门店类型 / 经营模式 筛选（品牌及后三个为多选）
   const [province, setProvince] = useState('');
@@ -197,19 +198,24 @@ export default function MapView({ config }: Props) {
     };
   }, [config]);
 
-  // 1b. 取数-保有量（配置子表后加载，建成省|市|区县查找表）
+  // 1b. 取数-保有量（配置子表后加载：区县精确表 + 市级汇总表）
   useEffect(() => {
     let alive = true;
     if (!config.ownershipTableId) {
       setOwnership(new Map());
+      setCityOwnership(new Map());
       return;
     }
     loadOwnership(config)
-      .then((m) => {
-        if (alive) setOwnership(m);
+      .then((res) => {
+        if (!alive) return;
+        setOwnership(res.districts);
+        setCityOwnership(res.cities);
       })
       .catch(() => {
-        if (alive) setOwnership(new Map());
+        if (!alive) return;
+        setOwnership(new Map());
+        setCityOwnership(new Map());
       });
     return () => {
       alive = false;
@@ -592,11 +598,13 @@ export default function MapView({ config }: Props) {
                 return <path key={idx} d={d} className="geo-region" fillRule="evenodd" />;
               })}
               {geoLabels.map((l, i) => {
-                // 城市视图下，按 省|市|区县 归一化匹配保有量；匹不到/缺失则不显示
+                // 城市视图：按 省|市|区县 精确匹配；省视图：按 省|市 显示该市已录入区县之和
                 const ownVal =
                   city && ownership.size > 0
                     ? ownership.get(`${normName(province)}|${normName(city)}|${normName(l.name)}`)
-                    : undefined;
+                    : !city && province && cityOwnership.size > 0
+                      ? cityOwnership.get(`${normName(province)}|${normName(l.name)}`)
+                      : undefined;
                 const subFont = Math.min(Math.max(7, labelFontPx - 1), 11 / view.scale);
                 return (
                   <g key={'lbl' + i}>

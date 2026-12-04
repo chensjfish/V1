@@ -263,6 +263,17 @@ body {
   margin: -8px 0 14px;
 }
 
+/* 第四张卡片（市中心到最近门店距离）跨满整行，内部字段两列 */
+.config-col-full {
+  grid-column: 1 / -1;
+}
+
+.config-fields-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+}
+
 /* 禁用态：保有量子表未选时，字段下拉不可用 */
 .config-row select:disabled {
   background: var(--bg-soft);
@@ -300,6 +311,13 @@ body {
 
 .config-actions .config-save {
   margin-top: 0;
+}
+
+/* 窄面板下多列字段改单列 */
+@media (max-width: 700px) {
+  .config-fields-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 中等宽度降为两栏，窄屏单列 */
@@ -634,6 +652,27 @@ body {
 .geo-label-own {
   font-weight: 600;
   fill: #2f6fed;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 省视图：城市名可悬停（地图标签默认不接收鼠标事件） */
+.geo-label-hover {
+  pointer-events: auto;
+  cursor: default;
+}
+
+/* 悬停城市名时，在其上方显示最近门店距离（两行） */
+.geo-nearest-distance {
+  font-weight: 600;
+  fill: #2f6fed;
+  pointer-events: none;
+  user-select: none;
+}
+
+.geo-nearest-store {
+  font-weight: 500;
+  fill: rgba(31, 45, 61, 0.9);
   pointer-events: none;
   user-select: none;
 }

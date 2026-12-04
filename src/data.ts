@@ -171,3 +171,52 @@ export async function loadOwnership(cfg: PluginConfig): Promise<OwnershipData> {
 
   return { districts, cities };
 }
+
+/** 市中心到最近门店的距离信息 */
+export interface NearestInfo {
+  /** 距离市中心最近的门店简称 */
+  store: string;
+  /** 距离（公里），原值 */
+  distance: number;
+}
+
+/**
+ * 从「市中心到最近门店距离」子表读取 省/市 → 最近门店信息。
+ * key = `normalize(省)|normalize(市)`；缺城市、门店名或距离的记录跳过。
+ */
+export async function loadNearestDistance(
+  cfg: PluginConfig,
+): Promise<Map<string, NearestInfo>> {
+  const map = new Map<string, NearestInfo>();
+  if (isMock()) return map;
+  if (
+    !cfg.nearestTableId ||
+    !cfg.nearestProvinceFieldId ||
+    !cfg.nearestCityFieldId ||
+    !cfg.nearestStoreFieldId ||
+    !cfg.nearestDistanceFieldId
+  ) {
+    return map;
+  }
+
+  const table = await bitable.base.getTableById(cfg.nearestTableId);
+  let pageToken: number | undefined;
+  let guard = 0;
+
+  do {
+    const res = await table.getRecordsByPage({ pageSize: PAGE_SIZE, pageToken });
+    for (const record of res.records) {
+      const fields = record.fields as Record<string, unknown>;
+      const prov = toText(fields[cfg.nearestProvinceFieldId]);
+      const city = toText(fields[cfg.nearestCityFieldId]);
+      const store = toText(fields[cfg.nearestStoreFieldId]);
+      const distance = toNumber(fields[cfg.nearestDistanceFieldId]);
+      if (!city || !store || distance == null) continue;
+      map.set(`${normName(prov)}|${normName(city)}`, { store, distance });
+    }
+    pageToken = res.hasMore && typeof res.pageToken === 'number' ? res.pageToken : undefined;
+    guard += 1;
+  } while (pageToken != null && guard < 50);
+
+  return map;
+}

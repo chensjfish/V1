@@ -21,6 +21,7 @@ export default function ConfigPanel({ config }: Props) {
   const [tables, setTables] = useState<TableOption[]>([]);
   const [fields, setFields] = useState<FieldOption[]>([]);
   const [ownFields, setOwnFields] = useState<FieldOption[]>([]);
+  const [nearestFields, setNearestFields] = useState<FieldOption[]>([]);
   const [form, setForm] = useState<PluginConfig>({
     ...(config ?? {}),
   });
@@ -85,6 +86,23 @@ export default function ConfigPanel({ config }: Props) {
       .catch((e) => showTip(`读取保有量子表字段失败：${e?.message ?? e}`, 'error'));
   }, [form.ownershipTableId]);
 
+  // 最近门店距离子表字段（与主表独立加载）
+  useEffect(() => {
+    if (isMock() || !form.nearestTableId) {
+      setNearestFields([]);
+      return;
+    }
+    bitable.base
+      .getTableById(form.nearestTableId)
+      .then(async (t) => {
+        const metas = await t.getFieldMetaList();
+        setNearestFields(
+          metas.map((m: any) => ({ id: m.id, name: m.name ?? m.id, type: m.type })),
+        );
+      })
+      .catch((e) => showTip(`读取最近门店子表字段失败：${e?.message ?? e}`, 'error'));
+  }, [form.nearestTableId]);
+
   const update = (patch: Partial<PluginConfig>) => setForm((prev) => ({ ...prev, ...patch }));
 
   const handleSave = async () => {
@@ -107,6 +125,16 @@ export default function ConfigPanel({ config }: Props) {
           !form.ownershipValueFieldId)
       ) {
         showTip('保有量子表已选，请同时配置省份/城市/区县/保有量四个字段', 'error');
+        return;
+      }
+      if (
+        form.nearestTableId &&
+        (!form.nearestProvinceFieldId ||
+          !form.nearestCityFieldId ||
+          !form.nearestStoreFieldId ||
+          !form.nearestDistanceFieldId)
+      ) {
+        showTip('最近门店子表已选，请同时配置省份/城市/门店简称/距离四个字段', 'error');
         return;
       }
       if (isMock()) {
@@ -438,6 +466,104 @@ export default function ConfigPanel({ config }: Props) {
             </select>
           </div>
 
+        </section>
+
+        <section className="config-col config-col-full" data-kind="optional">
+          <div className="config-group-title">可选-市中心到最近门店距离</div>
+
+          <div className="config-row">
+            <label>最近门店子表</label>
+            <select
+              value={form.nearestTableId ?? ''}
+              onChange={(e) => {
+                const id = e.target.value || undefined;
+                update({
+                  nearestTableId: id,
+                  nearestProvinceFieldId: undefined,
+                  nearestCityFieldId: undefined,
+                  nearestStoreFieldId: undefined,
+                  nearestDistanceFieldId: undefined,
+                });
+              }}
+            >
+              <option value="">（可选）不显示最近门店距离</option>
+              {tables.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!form.nearestTableId && (
+            <p className="config-hint">请先选择最近门店子表，再配置下面的字段。</p>
+          )}
+
+          <div className="config-fields-2">
+            <div className="config-row">
+              <label>省份字段（子表）</label>
+              <select
+                value={form.nearestProvinceFieldId ?? ''}
+                disabled={!form.nearestTableId}
+                onChange={(e) => update({ nearestProvinceFieldId: e.target.value || undefined })}
+              >
+                <option value="">请选择省份字段</option>
+                {nearestFields.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="config-row">
+              <label>城市字段（子表）</label>
+              <select
+                value={form.nearestCityFieldId ?? ''}
+                disabled={!form.nearestTableId}
+                onChange={(e) => update({ nearestCityFieldId: e.target.value || undefined })}
+              >
+                <option value="">请选择城市字段</option>
+                {nearestFields.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="config-row">
+              <label>门店简称字段</label>
+              <select
+                value={form.nearestStoreFieldId ?? ''}
+                disabled={!form.nearestTableId}
+                onChange={(e) => update({ nearestStoreFieldId: e.target.value || undefined })}
+              >
+                <option value="">请选择门店简称字段</option>
+                {nearestFields.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="config-row">
+              <label>距离字段（KM）</label>
+              <select
+                value={form.nearestDistanceFieldId ?? ''}
+                disabled={!form.nearestTableId}
+                onChange={(e) => update({ nearestDistanceFieldId: e.target.value || undefined })}
+              >
+                <option value="">请选择距离字段</option>
+                {nearestFields.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </section>
       </div>
 

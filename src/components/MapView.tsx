@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dashboard } from '@lark-base-open/js-sdk';
-import { loadPoints, loadOwnership } from '../data';
+import { loadPoints, loadOwnership, loadNearestDistance } from '../data';
 import { makeMarkerIconForBrand, brandPrimaryColor } from '../brandLogos';
 import {
   loadGeo,
@@ -78,6 +78,11 @@ export default function MapView({ config }: Props) {
   // 保有量：区县精确表（城市视图）+ 市级汇总表（省视图），key 均为归一化名称
   const [ownership, setOwnership] = useState<Map<string, number>>(new Map());
   const [cityOwnership, setCityOwnership] = useState<Map<string, number>>(new Map());
+  // 市中心到最近门店距离：key = 省|市；hoverCityLabel 记录当前悬停的省视图城市名
+  const [nearest, setNearest] = useState<Map<string, { store: string; distance: number }>>(
+    new Map(),
+  );
+  const [hoverCityLabel, setHoverCityLabel] = useState<string | null>(null);
 
   // 省份 / 城市 / 品牌 / 门店功能 / 门店类型 / 经营模式 筛选（品牌及后三个为多选）
   const [province, setProvince] = useState('');
@@ -221,6 +226,30 @@ export default function MapView({ config }: Props) {
       alive = false;
     };
   }, [config]);
+
+  // 1c. 取数-市中心到最近门店距离（配置子表后加载，key = 省|市）
+  useEffect(() => {
+    let alive = true;
+    if (!config.nearestTableId) {
+      setNearest(new Map());
+      return;
+    }
+    loadNearestDistance(config)
+      .then((m) => {
+        if (alive) setNearest(m);
+      })
+      .catch(() => {
+        if (alive) setNearest(new Map());
+      });
+    return () => {
+      alive = false;
+    };
+  }, [config]);
+
+  // 切换省市时清空悬停态，避免残留上一条最近门店信息
+  useEffect(() => {
+    setHoverCityLabel(null);
+  }, [province, city]);
 
   // 2. 按省/市筛选加载对应行政区划 GeoJSON（未筛选→全国；选省→省；选市→市），含回退链
   useEffect(() => {
@@ -606,14 +635,58 @@ export default function MapView({ config }: Props) {
                       ? cityOwnership.get(`${normName(province)}|${normName(l.name)}`)
                       : undefined;
                 const subFont = Math.min(Math.max(7, labelFontPx - 1), 11 / view.scale);
+
+                // 最近门店：仅省视图显示，默认隐藏，hover 城市名才出现
+                const canHoverNearest = !!province && !city && nearest.size > 0;
+                const nearestInfo = canHoverNearest
+                  ? nearest.get(`${normName(province)}|${normName(l.name)}`)
+                  : undefined;
+                const showNearest = hoverCityLabel === l.name && !!nearestInfo;
+                // 与城市名完全同字号：同一变量，反向缩放与 12px 封顶天然一致
+                const nearestFont = labelFontPx;
+
+                // 两行信息相对城市名的偏移按“有效字号”换算回 SVG 坐标，避免放大后行距压缩重叠
+                const s = view.scale || 1;
+                const nameEff = labelFontPx * s;
+                const storeBaseline = l.y - (nameEff * 1.6 + 2) / s;
+                const distanceBaseline = l.y - (nameEff * 2.6 + 4) / s;
+
                 return (
                   <g key={'lbl' + i}>
+                    {showNearest && nearestInfo && (
+                      <g pointerEvents="none">
+                        <text
+                          x={l.x}
+                          y={distanceBaseline}
+                          textAnchor="middle"
+                          className="geo-nearest-distance"
+                          style={{ fontSize: nearestFont + 'px' }}
+                        >
+                          最近距离{nearestInfo.distance.toFixed(1)}KM
+                        </text>
+                        <text
+                          x={l.x}
+                          y={storeBaseline}
+                          textAnchor="middle"
+                          className="geo-nearest-store"
+                          style={{ fontSize: nearestFont + 'px' }}
+                        >
+                          {nearestInfo.store}
+                        </text>
+                      </g>
+                    )}
                     <text
                       x={l.x}
                       y={l.y}
-                      className={'geo-label' + (geoAdcode === String(NATIONAL_ADCODE) ? ' geo-label-sm' : '')}
+                      className={
+                        'geo-label' +
+                        (geoAdcode === String(NATIONAL_ADCODE) ? ' geo-label-sm' : '') +
+                        (canHoverNearest ? ' geo-label-hover' : '')
+                      }
                       textAnchor="middle"
                       style={{ fontSize: labelFontPx + 'px' }}
+                      onMouseEnter={canHoverNearest ? () => setHoverCityLabel(l.name) : undefined}
+                      onMouseLeave={canHoverNearest ? () => setHoverCityLabel(null) : undefined}
                     >
                       {l.name}
                     </text>

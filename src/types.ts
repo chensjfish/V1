@@ -38,6 +38,16 @@ export interface PluginConfig {
   ownershipDistrictFieldId?: string;
   /** 保有量子表内：保有量数值字段 */
   ownershipValueFieldId?: string;
+  /** 市中心到最近门店距离子表 id（可选，省视图 hover 城市名时显示） */
+  nearestTableId?: string;
+  /** 最近门店子表内：省份字段 */
+  nearestProvinceFieldId?: string;
+  /** 最近门店子表内：城市字段 */
+  nearestCityFieldId?: string;
+  /** 最近门店子表内：门店简称字段 */
+  nearestStoreFieldId?: string;
+  /** 最近门店子表内：距离字段 */
+  nearestDistanceFieldId?: string;
 }
 
 export interface StorePoint {

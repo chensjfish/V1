@@ -13,6 +13,7 @@ import xiaomi from './logos/xiaomi.svg?raw';
 import geelyGalaxy from './logos/geely-galaxy.svg?raw';
 import nio from './logos/nio.svg?raw';
 import zeekr from './logos/zeekr.svg?raw';
+import aito from './logos/aito-badge-logo.svg?raw';
 
 import { getBrandColor } from './brandColors';
 
@@ -36,6 +37,7 @@ const LOGO_RAW: Record<string, string> = {
   吉利银河: geelyGalaxy,
   蔚来: nio,
   极氪: zeekr,
+  问界汽车: aito,
 };
 
 /** 取某品牌徽章的 data URL（无该品牌返回 undefined）。
